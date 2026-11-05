@@ -1,0 +1,21 @@
+entity.mna_offer.edit_form:
+  route_name: entity.mna_offer.edit_form
+  base_route: entity.mna_offer.edit_form
+  title: 'Edit'
+
+entity.mna_offer.delete_form:
+  route_name: entity.mna_offer.delete_form
+  base_route: entity.mna_offer.edit_form
+  title: 'Delete'
+  weight: 10
+
+mna_offers.settings:
+  route_name: mna_offers.settings
+  base_route: mna_offers.settings
+  title: 'Setup'
+
+mna_offers.import:
+  route_name: mna_offers.import
+  base_route: mna_offers.settings
+  title: 'Migrate'
+  weight: 10

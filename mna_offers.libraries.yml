@@ -1,0 +1,23 @@
+admin:
+  version: 2.x
+  css:
+    theme:
+      css/mna-offers-admin.css: {}
+
+manager:
+  version: 2.x
+  css:
+    theme:
+      css/mna-offers-manager.css: {}
+
+form:
+  version: 2.x
+  css:
+    theme:
+      css/mna-offers-manager.css: {}
+  js:
+    js/mna-offers-form.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+    - core/drupalSettings

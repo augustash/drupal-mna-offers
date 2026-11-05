@@ -1,0 +1,22 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - escort
+  enforced:
+    module:
+      - mna_offers
+id: mna_offers
+region: top_left
+weight: 3
+plugin: link
+settings:
+  id: link
+  label: Offers
+  provider: escort
+  icon: fa-tags
+  url: 'internal:/admin/content/offers'
+  target: 0
+  text: 'Manage Offers'
+visibility: {  }
+provider: null

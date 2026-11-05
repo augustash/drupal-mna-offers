@@ -1,0 +1,49 @@
+services:
+  mna_offers.clock:
+    class: Drupal\mna_offers\OfferClock
+    arguments: ['@datetime.time', '@config.factory']
+
+  mna_offers.legacy_expiration_parser:
+    class: Drupal\mna_offers\LegacyExpirationParser
+
+  mna_offers.expiration_text:
+    class: Drupal\mna_offers\ExpirationText
+    arguments: ['@mna_offers.legacy_expiration_parser']
+
+  mna_offers.adapter.base_arguments:
+    abstract: true
+    arguments: ['@entity_type.manager', '@module_handler', '@state', '@datetime.time', '@mna_offers.clock', '@mna_offers.expiration_text', '@cache.default', '@entity_field.manager', '@date.formatter', '@current_user', '@context.repository', '@database', '@?plugin.manager.exo_component', '@?plugin.manager.exo_component_property']
+
+  mna_offers.adapter.paragraphs:
+    class: Drupal\mna_offers\Site\ParagraphCouponAdapter
+    parent: mna_offers.adapter.base_arguments
+
+  mna_offers.adapter.exo:
+    class: Drupal\mna_offers\Site\ExoOfferAdapter
+    parent: mna_offers.adapter.base_arguments
+
+  mna_offers.adapter.unsupported:
+    class: Drupal\mna_offers\Site\UnsupportedAdapter
+    parent: mna_offers.adapter.base_arguments
+
+  mna_offers.adapter_factory:
+    class: Drupal\mna_offers\Site\AdapterFactory
+    arguments: ['@mna_offers.adapter.paragraphs', '@mna_offers.adapter.exo', '@mna_offers.adapter.unsupported']
+
+  mna_offers.adapter:
+    class: Drupal\mna_offers\Site\ComponentAdapterInterface
+    factory: ['@mna_offers.adapter_factory', 'get']
+
+  mna_offers.placement_renderer:
+    class: Drupal\mna_offers\PlacementRenderer
+    arguments: ['@entity_type.manager', '@mna_offers.adapter', '@mna_offers.clock']
+
+  mna_offers.importer:
+    class: Drupal\mna_offers\Import\OfferImporter
+    arguments: ['@entity_type.manager', '@mna_offers.adapter', '@mna_offers.legacy_expiration_parser', '@mna_offers.clock', '@keyvalue', '@current_user', '@cache_tags.invalidator', '@database', '@datetime.time']
+
+  mna_offers.component_access_subscriber:
+    class: Drupal\mna_offers\EventSubscriber\OfferComponentAccessSubscriber
+    arguments: ['@entity_type.manager']
+    tags:
+      - { name: event_subscriber }

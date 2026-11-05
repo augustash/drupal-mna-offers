@@ -1,0 +1,74 @@
+/**
+ * Admin styles for the Offers screens.
+ *
+ * The status pill carries the listing: an editor should be able to answer "is
+ * this live right now?" without reading the dates.
+ */
+.mna-offers-status {
+  display: inline-block;
+  padding: 0.15em 0.6em;
+  border: 1px solid transparent;
+  border-radius: 1em;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.mna-offers-status--live {
+  color: #12633a;
+  background: #e6f4ea;
+  border-color: #a8d5ba;
+}
+
+.mna-offers-status--unpublished {
+  color: #555;
+  background: #f1f1f1;
+  border-color: #ccc;
+}
+
+.mna-offers-status--review {
+  color: #6b4a00;
+  background: #fff4d6;
+  border-color: #efd28a;
+}
+
+.mna-offers-notes ul {
+  margin-left: 0;
+  list-style: none;
+}
+
+.mna-offers-note {
+  margin: 0 0 0.4em;
+  padding: 0.4em 0.75em;
+  border-left: 3px solid #a8d5ba;
+}
+
+.mna-offers-note--warning {
+  background: #fff4d6;
+  border-left-color: #e0a800;
+}
+
+.mna-offers-import__page {
+  margin: 1.5em 0;
+  padding: 1em 1.25em;
+  border: 1px solid #d4d4d8;
+  border-radius: 4px;
+}
+
+.mna-offers-import__page .form-item--import > label,
+.mna-offers-import__page .js-form-item-pages label.option {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.mna-offers-import__meta {
+  margin-left: 0.5em;
+  color: #666;
+  font-size: 0.8125rem;
+  font-weight: normal;
+}
+
+.mna-offers-import__items {
+  margin-top: 0.75em;
+}

@@ -1,0 +1,477 @@
+/**
+ * The Offers manager and offer form.
+ *
+ * Built on Claro's own tokens so it sits inside the admin theme. Colour is
+ * reserved for status: green is up, blue is coming, brick is over, slate is
+ * off. The ticket-stub date column borrows the dashed coupon edge the dealer
+ * sites already use, which is the one decorative idea on the page.
+ */
+.mna-om,
+.mna-of {
+  --om-ink: var(--color-text, #222330);
+  --om-quiet: #5c6773;
+  --om-rule: #dde2e7;
+  --om-surface: #f5f7f9;
+  --om-live: #1d7a4e;
+  --om-live-soft: #e3f3ea;
+  --om-scheduled: #2b5ca8;
+  --om-scheduled-soft: #e6eefb;
+  --om-expired: #a13d33;
+  --om-expired-soft: #fae9e6;
+  --om-off: #66707a;
+  --om-off-soft: #eceff2;
+  --om-review: #8a5a00;
+  --om-review-soft: #fff3d1;
+  color: var(--om-ink);
+}
+
+/* Head */
+.mna-om__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: 0 1.5rem;
+}
+
+.mna-om__summary {
+  max-width: 60ch;
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+.mna-om__add {
+  margin: 0;
+}
+
+.mna-om__setup {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--om-review-soft);
+  border-radius: 6px;
+}
+
+/* Season strip: each offer's run against the next few weeks. */
+.mna-om-strip {
+  margin: 0 0 2.5rem;
+  padding: 0.75rem 1.25rem 1rem;
+  background: var(--om-surface);
+  border-radius: 10px;
+}
+
+.mna-om-strip__row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 16rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  min-height: 2rem;
+}
+
+/* Month names on the top line, the Today tag on the line below, so the two
+   never print over each other when today is near the start of a month. */
+.mna-om-strip__row--scale {
+  align-items: stretch;
+  min-height: 2.75rem;
+  color: var(--om-quiet);
+  font-size: 0.8125rem;
+}
+
+.mna-om-strip__name {
+  overflow: hidden;
+  color: var(--om-ink);
+  font-size: 0.875rem;
+  text-decoration: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mna-om-strip__name:hover {
+  text-decoration: underline;
+}
+
+/* Tracks fill their row, so the month and today lines run unbroken from row
+   to row. */
+.mna-om-strip__track {
+  position: relative;
+  align-self: stretch;
+  min-height: 1.75rem;
+}
+
+.mna-om-strip__month {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 0.35rem 0 0 0.35rem;
+  border-left: 1px solid var(--om-rule);
+  white-space: nowrap;
+}
+
+.mna-om-strip__rule {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--om-rule);
+}
+
+.mna-om-strip__today-label {
+  position: absolute;
+  z-index: 2;
+  bottom: 0.25rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--om-ink);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.mna-om-strip__today {
+  position: absolute;
+  z-index: 1;
+  top: -0.25rem;
+  bottom: 0;
+  width: 2px;
+  background: var(--om-ink);
+}
+
+.mna-om-strip__bar {
+  position: absolute;
+  top: 50%;
+  height: 0.875rem;
+  border-radius: 999px;
+  transform: translateY(-50%);
+}
+
+.mna-om-strip__bar--live {
+  background: var(--om-live);
+}
+
+.mna-om-strip__bar--scheduled {
+  background: var(--om-scheduled-soft);
+  box-shadow: inset 0 0 0 1.5px var(--om-scheduled);
+}
+
+.mna-om-strip__bar--expired {
+  background: var(--om-expired-soft);
+  box-shadow: inset 0 0 0 1.5px var(--om-expired);
+}
+
+/* An open end fades out: the offer runs past the edge of the strip. */
+.mna-om-strip__bar.is-open-end {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  mask-image: linear-gradient(to right, #000 80%, transparent);
+}
+
+.mna-om-strip__bar.is-open-start {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+/* Groups */
+.mna-om-group {
+  margin-block: 0 2.5rem;
+}
+
+.mna-om-group__title {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+.mna-om-group__count {
+  color: var(--om-quiet);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.mna-om-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--om-rule);
+}
+
+/* One offer: stub, picture, what and where, actions. */
+.mna-om-offer {
+  display: grid;
+  grid-template-columns: 11rem 4.5rem minmax(0, 1fr) auto;
+  gap: 1.25rem;
+  align-items: center;
+  margin: 0;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--om-rule);
+}
+
+.mna-om-offer__stub {
+  display: grid;
+  gap: 0.15rem;
+  align-self: stretch;
+  align-content: center;
+  padding: 0.25rem 1.25rem 0.25rem 0.9rem;
+  border-left: 4px solid var(--om-status, var(--om-off));
+  border-right: 2px dashed var(--om-rule);
+  font-variant-numeric: tabular-nums;
+}
+
+.mna-om-offer--live { --om-status: var(--om-live); }
+.mna-om-offer--scheduled { --om-status: var(--om-scheduled); }
+.mna-om-offer--expired { --om-status: var(--om-expired); }
+.mna-om-offer--unpublished { --om-status: var(--om-off); }
+
+.mna-om-offer__range {
+  font-weight: 600;
+}
+
+.mna-om-offer__relative {
+  color: var(--om-status);
+  font-size: 0.875rem;
+}
+
+.mna-om-offer__thumb {
+  display: grid;
+  overflow: hidden;
+  width: 4.5rem;
+  height: 4.5rem;
+  place-items: center;
+  background: var(--om-surface);
+  border-radius: 8px;
+}
+
+.mna-om-offer__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mna-om-offer--expired .mna-om-offer__thumb img,
+.mna-om-offer--unpublished .mna-om-offer__thumb img {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+.mna-om-offer__initial {
+  color: var(--om-quiet);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.mna-om-offer__body {
+  min-width: 0;
+}
+
+.mna-om-offer__title {
+  color: var(--om-ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.mna-om-offer__title:hover,
+.mna-om-offer__title:focus {
+  text-decoration: underline;
+}
+
+.mna-om-offer__where {
+  margin: 0.2rem 0 0;
+  color: var(--om-quiet);
+  font-size: 0.875rem;
+}
+
+.mna-om-offer__where--none {
+  color: var(--om-review);
+}
+
+.mna-om-offer__review {
+  margin: 0.5rem 0 0;
+  padding: 0.35rem 0.6rem;
+  color: var(--om-review);
+  background: var(--om-review-soft);
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+.mna-om-offer__actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.mna-om-offer__actions .button {
+  margin: 0;
+}
+
+.mna-om-offer__toggle {
+  font-size: 0.875rem;
+}
+
+.mna-om-empty {
+  padding: 3rem 2rem;
+  text-align: center;
+  background: var(--om-surface);
+  border-radius: 10px;
+}
+
+@media (max-width: 56rem) {
+  .mna-om-offer {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0.75rem 1rem;
+  }
+
+  .mna-om-offer__stub {
+    grid-column: 1 / -1;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 0.75rem;
+    padding-block: 0.1rem;
+    border-right: 0;
+  }
+
+  .mna-om-offer__actions {
+    grid-column: 2;
+  }
+
+  .mna-om-strip__row {
+    grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+}
+
+/* Offer form: the site's own fields on the left, the offer's life on the right. */
+.mna-of__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  gap: 2.5rem;
+  align-items: start;
+}
+
+.mna-of__side {
+  position: sticky;
+  top: 5rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.mna-of__panel {
+  padding: 1.25rem;
+  background: var(--om-surface);
+  border-radius: 10px;
+}
+
+.mna-of__panel > h2,
+.mna-of__panel > .fieldset__legend,
+.mna-of__panel legend {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.mna-of__panel .form-item {
+  margin-block: 0.5rem;
+}
+
+.mna-of-status {
+  --om-status: var(--om-off);
+  padding: 1rem 1.25rem;
+  background: #fff;
+  border-left: 4px solid var(--om-status);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--om-rule);
+}
+
+.mna-of-status[data-status="live"] { --om-status: var(--om-live); }
+.mna-of-status[data-status="scheduled"] { --om-status: var(--om-scheduled); }
+.mna-of-status[data-status="expired"] { --om-status: var(--om-expired); }
+
+/* Line heights are set here because eXo's admin theme inherits a tight one
+   that squeezes the two lines together. */
+.mna-of-status__label {
+  display: block;
+  color: var(--om-status);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.mna-of-status__detail {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--om-quiet);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.mna-offers-placement__link {
+  margin-left: 0.5em;
+  font-size: 0.8125rem;
+}
+
+.mna-of-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.mna-of-presets button {
+  padding: 0.3rem 0.7rem;
+  color: var(--om-scheduled);
+  background: #fff;
+  border: 1px solid var(--om-rule);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.mna-of-presets button:hover,
+.mna-of-presets button:focus-visible {
+  border-color: var(--om-scheduled);
+}
+
+.mna-of-printed {
+  margin: 0.5rem 0 0;
+  color: var(--om-quiet);
+  font-size: 0.875rem;
+}
+
+.mna-of-printed q {
+  color: var(--om-ink);
+}
+
+.mna-of__preview {
+  margin-top: 2rem;
+}
+
+/* The form script fits the frame to the offer; this is only its first size. */
+.mna-of__preview iframe {
+  display: block;
+  width: 100%;
+  height: 32rem;
+  background: #fff;
+  border: 1px solid var(--om-rule);
+  border-radius: 10px;
+}
+
+@media (max-width: 64rem) {
+  .mna-of__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mna-of__side {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mna-of-status {
+    transition: border-color 150ms ease;
+  }
+}

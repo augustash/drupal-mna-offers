@@ -1,0 +1,16 @@
+{
+  "name": "augustash/mna_offers",
+  "description": "Schedules the offers on Minnesota Air dealer sites from one screen and imports the coupons already on their pages.",
+  "type": "drupal-module",
+  "license": "proprietary",
+  "homepage": "https://github.com/augustash/drupal-mna-offers",
+  "minimum-stability": "dev",
+  "support": {
+    "issues": "https://github.com/augustash/drupal-mna-offers/issues",
+    "source": "https://github.com/augustash/drupal-mna-offers"
+  },
+  "require": {
+    "drupal/core": "^10.3 || ^11",
+    "drupal/entity_reference_revisions": "^1.10"
+  }
+}

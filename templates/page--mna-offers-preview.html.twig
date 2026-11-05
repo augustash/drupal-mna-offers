@@ -1,0 +1,19 @@
+{#
+/**
+ * @file
+ * A bare page for previewing one offer inside the offer form.
+ *
+ * Only the main page content is printed: no header, footer, title or tabs.
+ */
+#}
+<style>
+  #toolbar-administration, .exo-toolbar, .exo-toolbar-region, [data-exo-toolbar], .escort, .valet { display: none !important; }
+  body { padding-top: 0 !important; margin-top: 0 !important; }
+</style>
+<main class="mna-offers-preview-page" style="padding: 2rem; max-width: 1200px; margin: 0 auto;">
+  {% for key, block in page.content|filter((block, key) => key|first != '#') %}
+    {% if block['#plugin_id'] is defined and block['#plugin_id'] == 'system_main_block' %}
+      {{ block }}
+    {% endif %}
+  {% endfor %}
+</main>

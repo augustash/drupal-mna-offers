@@ -1,0 +1,7 @@
+block.settings.mna_offers_slot:
+  type: block_settings
+  label: 'Offers spot'
+  mapping:
+    slot_id:
+      type: string
+      label: 'Placement id'

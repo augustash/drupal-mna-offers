@@ -1,0 +1,102 @@
+{#
+/**
+ * @file
+ * The Offers manager.
+ *
+ * Variables:
+ * - summary: One or two sentences saying what is running.
+ * - strip: The season strip, or null when no offer falls inside it.
+ *   - months: Month labels with a left position in percent.
+ *   - today: Today's position in percent.
+ *   - bars: One per offer, with status, left, width, open_start, open_end,
+ *     title and edit_url.
+ * - groups: Offers grouped by status, each with a title and offer rows.
+ * - add_url: Where "Add offer" goes.
+ * - setup: A notice for site administrators, or null.
+ */
+#}
+<div class="mna-om">
+  <header class="mna-om__head">
+    <p class="mna-om__summary">{{ summary }}</p>
+    <a class="button button--primary mna-om__add" href="{{ add_url }}">{{ 'Add offer'|t }}</a>
+  </header>
+
+  {% if setup %}
+    <p class="mna-om__setup">{{ setup.text }} <a href="{{ setup.url }}">{{ setup.link }}</a></p>
+  {% endif %}
+
+  {% if strip %}
+    {# A picture of the list below, so it is hidden from screen readers. #}
+    <figure class="mna-om-strip" aria-hidden="true">
+      <div class="mna-om-strip__row mna-om-strip__row--scale">
+        <span></span>
+        <div class="mna-om-strip__track">
+          {% for month in strip.months %}
+            <span class="mna-om-strip__month" style="left: {{ month.left }}%">{{ month.label }}</span>
+          {% endfor %}
+          <span class="mna-om-strip__today-label" style="left: {{ strip.today }}%">{{ 'Today'|t }}</span>
+        </div>
+      </div>
+      {% for bar in strip.bars %}
+        <div class="mna-om-strip__row">
+          <a class="mna-om-strip__name" tabindex="-1" href="{{ bar.edit_url }}">{{ bar.title }}</a>
+          <div class="mna-om-strip__track">
+            {% for month in strip.months %}
+              <span class="mna-om-strip__rule" style="left: {{ month.left }}%"></span>
+            {% endfor %}
+            <span class="mna-om-strip__today" style="left: {{ strip.today }}%"></span>
+            <span class="mna-om-strip__bar mna-om-strip__bar--{{ bar.status }}{{ bar.open_start ? ' is-open-start' }}{{ bar.open_end ? ' is-open-end' }}"
+                  style="left: {{ bar.left }}%; width: {{ bar.width }}%"></span>
+          </div>
+        </div>
+      {% endfor %}
+    </figure>
+  {% endif %}
+
+  {% for status, group in groups %}
+    <section class="mna-om-group mna-om-group--{{ status }}" aria-labelledby="mna-om-group-{{ status }}">
+      <h2 class="mna-om-group__title" id="mna-om-group-{{ status }}">{{ group.title }} <span class="mna-om-group__count">{{ group.offers|length }}</span></h2>
+      <ul class="mna-om-list">
+        {% for offer in group.offers %}
+          <li class="mna-om-offer mna-om-offer--{{ offer.status }}">
+            <div class="mna-om-offer__stub">
+              <span class="mna-om-offer__range">{{ offer.range }}</span>
+              <span class="mna-om-offer__relative">{{ offer.relative }}</span>
+            </div>
+            <div class="mna-om-offer__thumb">
+              {% if offer.image %}
+                <img src="{{ offer.image }}" alt="" loading="lazy">
+              {% else %}
+                <span class="mna-om-offer__initial">{{ offer.title|first|upper }}</span>
+              {% endif %}
+            </div>
+            <div class="mna-om-offer__body">
+              <a class="mna-om-offer__title" href="{{ offer.edit_url }}">{{ offer.title }}</a>
+              {% if offer.where %}
+                <p class="mna-om-offer__where">{{ 'On'|t }}
+                  {% for place in offer.where %}<a href="{{ place.url }}" target="_blank">{{ place.label }}</a>{{ not loop.last ? ', ' }}{% endfor %}
+                </p>
+              {% else %}
+                <p class="mna-om-offer__where mna-om-offer__where--none">{{ 'Not placed on any page yet'|t }}</p>
+              {% endif %}
+              {% if offer.review %}
+                <p class="mna-om-offer__review">{{ offer.review }}</p>
+              {% endif %}
+            </div>
+            <div class="mna-om-offer__actions">
+              <a class="button button--small" href="{{ offer.edit_url }}">{{ 'Edit'|t }}<span class="visually-hidden"> {{ offer.title }}</span></a>
+              {% if offer.toggle_url %}
+                <a class="mna-om-offer__toggle" href="{{ offer.toggle_url }}">{{ offer.toggle_label }}<span class="visually-hidden"> {{ offer.title }}</span></a>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% else %}
+    <div class="mna-om-empty">
+      <p>{{ 'Offers you add here appear on your website between their start and end dates, and take themselves down afterwards.'|t }}</p>
+      <a class="button button--primary" href="{{ add_url }}">{{ 'Add your first offer'|t }}</a>
+    </div>
+  {% endfor %}
+</div>

@@ -1,0 +1,3 @@
+# Kept out of the package that sites install.
+/tests export-ignore
+/.gitattributes export-ignore

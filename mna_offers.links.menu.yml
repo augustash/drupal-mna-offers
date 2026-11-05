@@ -1,0 +1,13 @@
+mna_offers.collection:
+  title: 'Offers'
+  description: 'Add and schedule the offers on your website.'
+  route_name: entity.mna_offer.collection
+  parent: system.admin_content
+  weight: 10
+
+mna_offers.settings:
+  title: 'Offers setup'
+  description: 'Migrate offers already on pages into scheduled offers, and review how offers behave on this site.'
+  route_name: mna_offers.settings
+  parent: system.admin_config_content
+  weight: 50

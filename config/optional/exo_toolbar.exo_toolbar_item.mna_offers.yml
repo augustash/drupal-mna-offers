@@ -1,0 +1,26 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - exo_toolbar.exo_toolbar.default
+  enforced:
+    module:
+      - mna_offers
+id: mna_offers
+toolbar: default
+region: left
+section: top
+weight: 1
+plugin: link
+settings:
+  id: link
+  provider: exo_toolbar
+  title: 'Manage Offers'
+  url: 'internal:/admin/content/offers'
+  target: 0
+  mark_only_horizontal: 0
+  icon: regular-tags
+  badge_type: ''
+  badge_settings: {  }
+  toolbar_item_id: null
+visibility: {  }

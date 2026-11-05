@@ -1,0 +1,54 @@
+# Offers setup: August Ash only. Site notes, wording, and the migration.
+mna_offers.settings:
+  path: '/admin/config/content/offers'
+  defaults:
+    _controller: '\Drupal\mna_offers\Controller\OfferSetupController::page'
+    _title: 'Offers setup'
+  requirements:
+    _permission: 'administer mna offers'
+
+mna_offers.import:
+  path: '/admin/config/content/offers/migrate'
+  defaults:
+    _form: 'Drupal\mna_offers\Form\ImportForm'
+    _title: 'Migrate offers from your pages'
+  requirements:
+    _permission: 'administer mna offers'
+
+mna_offers.return:
+  path: '/admin/config/content/offers/migrate/{node}/return'
+  defaults:
+    _form: 'Drupal\mna_offers\Form\ReturnToPageForm'
+    _title: 'Return offers to the page'
+  requirements:
+    _permission: 'administer mna offers'
+  options:
+    parameters:
+      node:
+        type: entity:node
+
+# Offers manager actions for dealer staff.
+mna_offers.toggle:
+  path: '/admin/content/offers/{mna_offer}/toggle'
+  defaults:
+    _controller: '\Drupal\mna_offers\Controller\OfferController::toggle'
+  requirements:
+    _entity_access: 'mna_offer.update'
+    _csrf_token: 'TRUE'
+  options:
+    parameters:
+      mna_offer:
+        type: entity:mna_offer
+
+mna_offers.preview:
+  path: '/admin/content/offers/{mna_offer}/preview'
+  defaults:
+    _controller: '\Drupal\mna_offers\Controller\OfferController::preview'
+    _title: 'Offer preview'
+  requirements:
+    _entity_access: 'mna_offer.update'
+  options:
+    _admin_route: FALSE
+    parameters:
+      mna_offer:
+        type: entity:mna_offer

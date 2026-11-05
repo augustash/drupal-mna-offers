@@ -1,0 +1,124 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall hooks for offers.
+ */
+
+use Drupal\Core\Hook\Attribute\LegacyRequirementsHook;
+use Drupal\Core\Url;
+use Drupal\user\Entity\Role;
+use Drupal\user\RoleInterface;
+
+/**
+ * Implements hook_requirements().
+ *
+ * Drupal 11.3 and later ask MnaOffersRequirements instead.
+ */
+#[LegacyRequirementsHook]
+function mna_offers_requirements($phase) {
+  return $phase === 'install' ? _mna_offers_component_requirement(REQUIREMENT_ERROR) : [];
+}
+
+/**
+ * Refuses to install on a site with no offer component to build on.
+ *
+ * @param mixed $severity
+ *   REQUIREMENT_ERROR, or RequirementSeverity::Error on Drupal 11.3 and later.
+ *
+ * @return array
+ *   The requirement, or nothing when the site has a component.
+ */
+function _mna_offers_component_requirement($severity): array {
+  $requirements = [];
+  $handler = \Drupal::moduleHandler();
+  $has_coupon = $handler->moduleExists('paragraphs')
+    && \Drupal::entityTypeManager()->getStorage('paragraphs_type')->load('coupon');
+  $has_exo_offer = $handler->moduleExists('exo_alchemist')
+    && \Drupal::hasService('plugin.manager.exo_component')
+    && \Drupal::service('plugin.manager.exo_component')->getInstalledDefinition('mna_theme_offer', FALSE);
+  if (!$has_coupon && !$has_exo_offer) {
+    $requirements['mna_offers_component'] = [
+      'title' => t('Offers'),
+      'description' => t('Offers needs either the "coupon" paragraph type or the eXo "Offer" component, and this site has neither.'),
+      'severity' => $severity,
+    ];
+  }
+  return $requirements;
+}
+
+/**
+ * Implements hook_install().
+ */
+function mna_offers_install($is_syncing) {
+  // Offers are public, so visitors must be able to see them the moment the
+  // module is on. Without this every placement renders empty for visitors.
+  foreach ([RoleInterface::ANONYMOUS_ID, RoleInterface::AUTHENTICATED_ID] as $rid) {
+    $role = Role::load($rid);
+    if ($role && !$role->hasPermission('view published mna offers')) {
+      $role->grantPermission('view published mna offers');
+      $role->save();
+    }
+  }
+
+  $granted = _mna_offers_grant_editor_roles();
+  $messenger = \Drupal::messenger();
+  if ($granted) {
+    $messenger->addStatus(t('Gave these roles permission to manage offers: @roles', ['@roles' => implode(', ', $granted)]));
+  }
+  else {
+    $messenger->addWarning(t('No editor role was found to give offer permissions to. Grant "Add and edit offers" at /admin/people/permissions, or the dealer cannot reach the Offers screen.'));
+  }
+
+  if (!$is_syncing) {
+    foreach (\Drupal::service('mna_offers.adapter')->install() as $message) {
+      $messenger->addStatus($message);
+    }
+  }
+
+  $messenger->addStatus(t('Offers is installed. Next, <a href=":url">migrate the offers already on your pages</a>.', [
+    ':url' => Url::fromRoute('mna_offers.import')->toString(),
+  ]));
+}
+
+/**
+ * Gives the site's content editors permission to manage offers.
+ *
+ * These sites do not flag their admin role as an administrator role, so it
+ * does not bypass permissions. Editors are recognised by what they may do
+ * rather than by role name, which varies across the fleet.
+ *
+ * @return string[]
+ *   The role IDs that were granted the permission.
+ */
+function _mna_offers_grant_editor_roles(): array {
+  $granted = [];
+  foreach (Role::loadMultiple() as $rid => $role) {
+    if (in_array($rid, [RoleInterface::ANONYMOUS_ID, RoleInterface::AUTHENTICATED_ID], TRUE) || $role->isAdmin()) {
+      continue;
+    }
+    if (!$role->hasPermission('access content overview') && !$role->hasPermission('administer nodes')) {
+      continue;
+    }
+    $changed = FALSE;
+    foreach (['manage mna offers', 'delete mna offers', 'view published mna offers'] as $permission) {
+      if (!$role->hasPermission($permission)) {
+        $role->grantPermission($permission);
+        $changed = TRUE;
+      }
+    }
+    if ($changed) {
+      $role->save();
+      $granted[] = $rid;
+    }
+  }
+  return $granted;
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function mna_offers_uninstall($is_syncing) {
+  \Drupal::state()->delete('mna_offers.last_rollover');
+  \Drupal::keyValue('mna_offers.import')->deleteAll();
+}

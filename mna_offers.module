@@ -1,0 +1,227 @@
+<?php
+
+/**
+ * @file
+ * Scheduled offers for Minnesota Air dealer sites.
+ */
+
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Render\BubbleableMetadata;
+use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\mna_offers\Site\ExoOfferAdapter;
+use Drupal\mna_offers\Site\ParagraphCouponAdapter;
+use Drupal\node\NodeInterface;
+
+/**
+ * Implements hook_help().
+ */
+function mna_offers_help($route_name, RouteMatchInterface $route_match) {
+  if ($route_name === 'help.page.mna_offers') {
+    $output = '<h2>' . t('About') . '</h2>';
+    $output .= '<p>' . t('Offers gives this website one screen for its discounts and promotions. Each offer has a start date and an end date, and the website puts it up and takes it down on those dates.') . '</p>';
+    $output .= '<p>' . t('Go to <a href=":url">Content › Offers</a> to add and schedule offers.', [
+      ':url' => \Drupal::urlGenerator()->generateFromRoute('entity.mna_offer.collection'),
+    ]) . '</p>';
+    return $output;
+  }
+}
+
+/**
+ * Implements hook_theme().
+ */
+function mna_offers_theme($existing, $type, $theme, $path) {
+  return [
+    'mna_offers_manager' => [
+      'variables' => [
+        'summary' => '',
+        'strip' => NULL,
+        'groups' => [],
+        'add_url' => '',
+        'setup' => NULL,
+      ],
+    ],
+    'page__mna_offers_preview' => [
+      'base hook' => 'page',
+      'template' => 'page--mna-offers-preview',
+    ],
+    'paragraph__mna_offers_slot' => [
+      'base hook' => 'paragraph',
+      'template' => 'paragraph--mna-offers-slot',
+    ],
+    'block__mna_offers_slot' => [
+      'base hook' => 'block',
+      'template' => 'block--mna-offers-slot',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_theme_suggestions_HOOK_alter() for page.
+ *
+ * The edit form previews an offer in an iframe using the website's theme; the
+ * preview needs the theme's styles but none of its header or footer.
+ */
+function mna_offers_theme_suggestions_page_alter(array &$suggestions, array $variables) {
+  if (\Drupal::routeMatch()->getRouteName() === 'mna_offers.preview') {
+    $suggestions[] = 'page__mna_offers_preview';
+  }
+}
+
+/**
+ * Implements hook_page_top_alter().
+ *
+ * The offer preview is a picture of the offer, so the admin bars that normally
+ * sit above a front-end page are left out of it.
+ */
+function mna_offers_page_top_alter(array &$page_top) {
+  if (\Drupal::routeMatch()->getRouteName() === 'mna_offers.preview') {
+    foreach (array_keys($page_top) as $key) {
+      if ($key[0] !== '#') {
+        unset($page_top[$key]);
+      }
+    }
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_view() for paragraph entities.
+ *
+ * An "Offers" paragraph shows the offers placed in it.
+ */
+function mna_offers_paragraph_view(array &$build, EntityInterface $entity, EntityViewDisplayInterface $display, $view_mode) {
+  if ($entity->bundle() !== 'mna_offers_slot') {
+    return;
+  }
+  $host = $entity;
+  for ($i = 0; $i < 6 && $host && !$host instanceof NodeInterface; $i++) {
+    $host = method_exists($host, 'getParentEntity') ? $host->getParentEntity() : NULL;
+  }
+  $build['mna_offers'] = \Drupal::service('mna_offers.placement_renderer')->build('p:' . $entity->uuid(), $host instanceof NodeInterface ? $host : NULL);
+}
+
+/**
+ * Implements hook_entity_prepare_view().
+ *
+ * On Paragraphs sites an "Offers" paragraph is swapped for the running offers
+ * before the host is rendered, so themes see the same coupon items they saw
+ * before migration.
+ */
+function mna_offers_entity_prepare_view($entity_type_id, array $entities, array $displays, $view_mode) {
+  if (!in_array($entity_type_id, ['node', 'paragraph'], TRUE)) {
+    return;
+  }
+  $adapter = \Drupal::service('mna_offers.adapter');
+  if (!$adapter instanceof ParagraphCouponAdapter) {
+    return;
+  }
+  $renderer = \Drupal::service('mna_offers.placement_renderer');
+  foreach ($entities as $entity) {
+    if ($adapter->expandPlacementItems($entity, $renderer)) {
+      $entity->mnaOffersExpanded = TRUE;
+    }
+  }
+}
+
+/**
+ * Implements hook_entity_presave().
+ *
+ * Offers swapped into a page for display belong to the offers, not the page.
+ * They are normally put back as soon as the page has rendered; this catches a
+ * page saved before that, so it never takes ownership of the coupons.
+ */
+function mna_offers_entity_presave(EntityInterface $entity) {
+  if ($entity instanceof ContentEntityInterface) {
+    ParagraphCouponAdapter::restorePlacementItems($entity);
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_view() for node entities.
+ *
+ * On eXo sites an "Offers" block in a layout is swapped for the offers. Core
+ * invokes hook_node_view() before any hook_entity_view(), so this always runs
+ * before exo_alchemist_entity_view() marks each region's first and last
+ * component.
+ */
+function mna_offers_node_view(array &$build, NodeInterface $node, EntityViewDisplayInterface $display, $view_mode) {
+  $adapter = \Drupal::service('mna_offers.adapter');
+  if ($adapter instanceof ExoOfferAdapter && !empty($build['_layout_builder'])) {
+    $adapter->expandPlacements($build, $node, \Drupal::service('mna_offers.placement_renderer'));
+  }
+}
+
+/**
+ * Implements hook_entity_view().
+ */
+function mna_offers_entity_view(array &$build, EntityInterface $entity, EntityViewDisplayInterface $display, $view_mode) {
+  if (!empty($entity->mnaOffersExpanded)) {
+    // Which offers were swapped in holds until midnight or an offer changes.
+    CacheableMetadata::createFromRenderArray($build)
+      ->addCacheTags(['mna_offer_list'])
+      ->mergeCacheMaxAge(\Drupal::service('mna_offers.clock')->secondsUntilMidnight())
+      ->applyTo($build);
+    $build['#mna_offers_entity'] = $entity;
+    $build['#post_render'][] = [ParagraphCouponAdapter::class, 'restoreAfterRender'];
+  }
+}
+
+/**
+ * Implements hook_tokens_alter().
+ *
+ * The "smart" tokens dealer sites use for a page's share image and
+ * description read the first image or text in the page's own content. Offers
+ * live outside the page, so a page whose first image was an offer would fall
+ * back to the favicon. Those tokens are worked out again with the running
+ * offers in place, as visitors see the page.
+ */
+function mna_offers_tokens_alter(array &$replacements, array $context, BubbleableMetadata $bubbleable_metadata) {
+  static $working = FALSE;
+  $node = $context['data']['node'] ?? NULL;
+  if ($working || $context['type'] !== 'node' || !$node instanceof NodeInterface) {
+    return;
+  }
+  $smart = array_filter($context['tokens'], fn($name) => (bool) preg_match('/^(paragraph_meta|exo_alchemist)_smart_/', $name), ARRAY_FILTER_USE_KEY);
+  if (!$smart) {
+    return;
+  }
+  $working = TRUE;
+  try {
+    $redone = \Drupal::service('mna_offers.adapter')->withOffersInPlace($node, \Drupal::service('mna_offers.placement_renderer'), function (NodeInterface $node) use ($smart, $context, $bubbleable_metadata) {
+      // Both keep what they found per node for the request.
+      drupal_static_reset('paragraph_meta_smart_data');
+      drupal_static_reset('exo_alchemist_smart_data');
+      return \Drupal::token()->generate('node', $smart, ['node' => $node] + $context['data'], $context['options'], $bubbleable_metadata);
+    });
+  }
+  finally {
+    $working = FALSE;
+    drupal_static_reset('paragraph_meta_smart_data');
+    drupal_static_reset('exo_alchemist_smart_data');
+  }
+  if ($redone !== NULL) {
+    $replacements = $redone + $replacements;
+    $bubbleable_metadata->addCacheTags(['mna_offer_list'])
+      ->mergeCacheMaxAge(\Drupal::service('mna_offers.clock')->secondsUntilMidnight());
+  }
+}
+
+/**
+ * Implements hook_cron().
+ *
+ * Which offers run is a statement about today, so once the date rolls over
+ * every cached page showing offers is stale. Render caching expires on its
+ * own at midnight, but the page cache and Pantheon's edge only respond to
+ * tags, so the list tag is cleared once per day.
+ */
+function mna_offers_cron() {
+  $state = \Drupal::state();
+  $today = \Drupal::service('mna_offers.clock')->today();
+  if ($state->get('mna_offers.last_rollover') !== $today) {
+    \Drupal::service('cache_tags.invalidator')->invalidateTags(['mna_offer_list']);
+    $state->set('mna_offers.last_rollover', $today);
+    \Drupal::logger('mna_offers')->info('Offers rolled over to @date; cleared cached pages showing offers.', ['@date' => $today]);
+  }
+}

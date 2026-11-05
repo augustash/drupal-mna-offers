@@ -1,0 +1,11 @@
+name: 'MNA Offers'
+type: module
+description: 'Schedules the offers on a Minnesota Air dealer site from one screen, and imports the coupons already on its pages without changing how they look.'
+core_version_requirement: ^10.3 || ^11
+package: Custom
+dependencies:
+  - drupal:datetime
+  - drupal:node
+  - drupal:user
+  - entity_reference_revisions:entity_reference_revisions
+configure: mna_offers.settings

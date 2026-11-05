@@ -1,0 +1,13 @@
+'administer mna offers':
+  title: 'Administer offers'
+  description: 'Import offers from pages, return them, and change offer settings.'
+  restrict access: true
+'manage mna offers':
+  title: 'Add and edit offers'
+  description: 'Create, edit and schedule offers from the Offers screen. This is the permission for dealer marketing staff.'
+'delete mna offers':
+  title: 'Delete offers'
+  description: 'Permanently delete offers.'
+'view published mna offers':
+  title: 'View published offers'
+  description: 'See offers on the website. Visitors need this.'
