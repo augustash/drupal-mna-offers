@@ -55,6 +55,10 @@ function mna_offers_theme($existing, $type, $theme, $path) {
       'base hook' => 'block',
       'template' => 'block--mna-offers-slot',
     ],
+    'block__mna_offers_slot__editor' => [
+      'base hook' => 'block',
+      'template' => 'block--mna-offers-slot--editor',
+    ],
   ];
 }
 

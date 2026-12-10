@@ -39,6 +39,13 @@ page has rendered, and before any save, so it is never stored. On eXo sites the
 runs before eXo's `hook_entity_view()` marks each region's first and last
 component.
 
+In the Layout Builder editor the "Offers" block shows the offers running
+today under a note saying they are managed in Content › Offers. eXo's editor
+removes every block that is not an eXo component, so
+`OfferSlotEditorSubscriber` renders the block there through a suggestion of
+the `block` theme hook, which eXo keeps. Without it the spot vanished from the
+editor and editors took the offer for deleted.
+
 The generation is detected, not configured. `mna_offers.adapter` returns the
 `ParagraphCouponAdapter` or `ExoOfferAdapter`, and everything generation
 specific (form, rendering, finding and replacing components on a page) lives

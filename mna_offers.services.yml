@@ -47,3 +47,9 @@ services:
     arguments: ['@entity_type.manager']
     tags:
       - { name: event_subscriber }
+
+  mna_offers.slot_editor_subscriber:
+    class: Drupal\mna_offers\EventSubscriber\OfferSlotEditorSubscriber
+    arguments: ['@entity_type.manager', '@mna_offers.placement_renderer', '@mna_offers.clock']
+    tags:
+      - { name: event_subscriber }
