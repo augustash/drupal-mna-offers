@@ -21,3 +21,9 @@ form:
     - core/drupal
     - core/once
     - core/drupalSettings
+
+editor:
+  version: 2.x
+  css:
+    theme:
+      css/mna-offers-editor.css: {}

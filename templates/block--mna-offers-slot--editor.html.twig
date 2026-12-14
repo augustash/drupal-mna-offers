@@ -1,0 +1,17 @@
+{#
+/**
+ * @file
+ * An "Offers" spot in the Layout Builder editor.
+ *
+ * Unlike the page version this has a wrapper: Layout Builder puts its editing
+ * classes, block UUID and contextual links on it, so the spot can be seen,
+ * selected and moved like any other block.
+ *
+ * @see \Drupal\mna_offers\EventSubscriber\OfferSlotEditorSubscriber
+ */
+#}
+<div{{ attributes.addClass('mna-offers-slot-editor') }}>
+  {{ title_prefix }}
+  {{ title_suffix }}
+  {{ content }}
+</div>
